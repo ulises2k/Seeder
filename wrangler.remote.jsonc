@@ -12,14 +12,14 @@
   //
   // KEEP IN SYNC with wrangler.jsonc: this must mirror its bindings, differing
   // only by the added "remote": true on the D1/R2 entries.
-  "name": "seeder",
+  "name": "aureo-pm",
   "compatibility_date": "2026-04-30",
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [
     {
       "binding": "PM_DB",
-      "database_name": "seeder",
-      "database_id": "b9596b56-bb58-41be-bcf1-17e30426ec29",
+      "database_name": "aureo-pm",
+      "database_id": "6030eb1b-79f9-4d4b-9b99-9d7a4b84be8d",
       "migrations_dir": "migrations",
       "remote": true
     }
@@ -27,7 +27,7 @@
   "r2_buckets": [
     {
       "binding": "UPLOADS",
-      "bucket_name": "seeder-uploads",
+      "bucket_name": "aureo-pm-uploads",
       "remote": true
     }
   ]

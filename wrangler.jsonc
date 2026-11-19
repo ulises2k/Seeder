@@ -1,19 +1,26 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
-  "name": "seeder",
+  "name": "aureo-pm",
   "compatibility_date": "2026-04-30",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "pm.aureoweb.com.ar",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "OWNER_EMAIL": "aureo.web.app@gmail.com",
+    "BETTER_AUTH_URL": "https://pm.aureoweb.com.ar",
+    "BETTER_AUTH_TRUSTED_ORIGINS": "https://pm.aureoweb.com.ar,https://aureo-pm.aureo-web-app.workers.dev"
+  },
   "observability": {
     "enabled": true
   },
-  // Per-request CPU ceiling (Workers Paid). Caps worst-case compute per request
-  // so a runaway invocation can't rack up CPU-time cost — it's killed instead.
-  // 30s is the Paid default; well above normal page renders (tens of ms).
-  "limits": {
-    "cpu_ms": 30000
-  },
+  // `limits.cpu_ms` omitted: the Aureo Cloudflare account runs on the Workers
+  // Free plan, which rejects CPU limits (API error 100328). Re-add under Paid.
   // App config is provided at runtime, never committed here:
   //   - locally via `.dev.vars` (copy `.dev.vars.example`)
   //   - in production via Worker vars/secrets (e.g. `wrangler secret put ...`)
@@ -26,17 +33,17 @@
   "d1_databases": [
     {
       "binding": "PM_DB",
-      "database_name": "seeder",
-      "database_id": "b9596b56-bb58-41be-bcf1-17e30426ec29",
-      "preview_database_id": "b9596b56-bb58-41be-bcf1-17e30426ec29",
+      "database_name": "aureo-pm",
+      "database_id": "6030eb1b-79f9-4d4b-9b99-9d7a4b84be8d",
+      "preview_database_id": "6030eb1b-79f9-4d4b-9b99-9d7a4b84be8d",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [
     {
       "binding": "UPLOADS",
-      "bucket_name": "seeder-uploads",
-      "preview_bucket_name": "seeder-uploads"
+      "bucket_name": "aureo-pm-uploads",
+      "preview_bucket_name": "aureo-pm-uploads"
     }
   ]
 }
