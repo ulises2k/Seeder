@@ -51,6 +51,8 @@ export type BoardStatus = {
   name: string;
   color: string;
   isTerminal: boolean;
+  // Cap on how many cards the column may hold; null = unlimited.
+  wipLimit?: number | null;
 };
 
 // Synthetic column that catches tasks whose status was deleted/renamed out from
@@ -61,6 +63,7 @@ const UNKNOWN_STATUS: BoardStatus = {
   name: "Uncategorized",
   color: "#8a8f98",
   isTerminal: false,
+  wipLimit: null,
 };
 
 export type BoardTask = {
@@ -993,6 +996,8 @@ function ColumnHeader({
   status: BoardStatus;
   count: number;
 }) {
+  const limit = status.wipLimit ?? null;
+  const overLimit = limit != null && count > limit;
   return (
     <div className="mb-3 flex items-center justify-between">
       <span
@@ -1005,7 +1010,21 @@ function ColumnHeader({
       >
         {status.name}
       </span>
-      <span className="font-mono text-[11px] text-muted">{count}</span>
+      <span
+        className={cn(
+          "font-mono text-[11px]",
+          overLimit ? "font-semibold text-danger" : "text-muted",
+        )}
+        title={
+          overLimit
+            ? `${count} cards — over the WIP limit of ${limit}`
+            : limit != null
+              ? `WIP limit: ${limit}`
+              : undefined
+        }
+      >
+        {limit == null ? count : `${count}/${limit}`}
+      </span>
     </div>
   );
 }
@@ -1226,6 +1245,18 @@ export function KanbanBoard({
 
       setColumns(nextColumns);
       void persistColumns(nextColumns, previousColumns);
+      return;
+    }
+
+    // WIP limit: refuse to push a column past its cap instead of silently
+    // overloading it. Reordering inside the same column is always allowed.
+    const destinationLimit = destStatusMeta.wipLimit ?? null;
+    const destinationCount = (columns[destinationStatus] ?? []).length;
+    if (destinationLimit != null && destinationCount >= destinationLimit) {
+      toast(
+        `"${destStatusMeta.name}" is at its WIP limit of ${destinationLimit}. Move a card out first.`,
+        "danger",
+      );
       return;
     }
 

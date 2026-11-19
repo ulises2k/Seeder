@@ -79,6 +79,50 @@ describe("task status service", () => {
     expect(list.at(-1)!.sortOrder).toBe(3);
   });
 
+  it("creates a status with a WIP limit and lists it back", async () => {
+    const created = await createTaskStatus(viewer, {
+      projectId: PROJECT_ID,
+      name: "In Review",
+      wipLimit: 3,
+    });
+    expect(created.wipLimit).toBe(3);
+    const list = await listTaskStatuses(viewer, { projectId: PROJECT_ID });
+    expect(list.find((s) => s.name === "In Review")!.wipLimit).toBe(3);
+  });
+
+  it("defaults a new status to an unlimited (null) WIP cap", async () => {
+    await createTaskStatus(viewer, { projectId: PROJECT_ID, name: "In Review" });
+    const list = await listTaskStatuses(viewer, { projectId: PROJECT_ID });
+    expect(list.find((s) => s.name === "In Review")!.wipLimit).toBeNull();
+  });
+
+  it("updates, keeps, and clears the WIP limit", async () => {
+    const list = await listTaskStatuses(viewer, { projectId: PROJECT_ID });
+    const doing = list.find((s) => s.name === "Doing")!;
+
+    const set = await updateTaskStatusDef(viewer, {
+      statusId: doing.id,
+      wipLimit: 5,
+    });
+    expect(set.wipLimit).toBe(5);
+
+    // Omitting the field must not wipe an existing cap.
+    const kept = await updateTaskStatusDef(viewer, {
+      statusId: doing.id,
+      color: "#eb5757",
+    });
+    expect(kept.wipLimit).toBe(5);
+
+    // An explicit null clears it back to unlimited.
+    const cleared = await updateTaskStatusDef(viewer, {
+      statusId: doing.id,
+      wipLimit: null,
+    });
+    expect(cleared.wipLimit).toBeNull();
+    const after = await listTaskStatuses(viewer, { projectId: PROJECT_ID });
+    expect(after.find((s) => s.name === "Doing")!.wipLimit).toBeNull();
+  });
+
   it("rejects a duplicate status name", async () => {
     await expect(
       createTaskStatus(viewer, { projectId: PROJECT_ID, name: "Done" }),

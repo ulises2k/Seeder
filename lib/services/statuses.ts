@@ -51,6 +51,14 @@ const optionalStatusColorField = z
   })
   .optional();
 
+// Work-in-progress cap for a column. null = unlimited.
+const wipLimitField = z
+  .number()
+  .int()
+  .min(1)
+  .max(999)
+  .describe("Max cards allowed in this column (1-999). null = unlimited.");
+
 // --- Input schemas (exported so the MCP tools can reuse them) ----------------
 
 export const listTaskStatusesInputSchema = z.object({
@@ -72,6 +80,10 @@ export const createTaskStatusInputSchema = z.object({
     .describe(
       "Mark this a terminal/done column (counts toward completion, suppresses overdue, allows client updates). Default false.",
     ),
+  wipLimit: wipLimitField
+    .nullable()
+    .optional()
+    .describe("Optional max cards in this column. null or omitted = unlimited."),
 });
 export type CreateTaskStatusInput = z.infer<typeof createTaskStatusInputSchema>;
 
@@ -93,6 +105,10 @@ export const updateTaskStatusDefInputSchema = z.object({
     .describe(
       "Make this the column new tasks land in (clears the flag on the others). Omit to keep the current value.",
     ),
+  wipLimit: wipLimitField
+    .nullable()
+    .optional()
+    .describe("Max cards in this column; null clears the cap. Omit to keep it."),
 });
 export type UpdateTaskStatusDefInput = z.infer<
   typeof updateTaskStatusDefInputSchema
@@ -127,6 +143,7 @@ async function assertStatusManage(viewer: Viewer, statusId: string) {
       sortOrder: taskStatuses.sortOrder,
       isTerminal: taskStatuses.isTerminal,
       isInitial: taskStatuses.isInitial,
+      wipLimit: taskStatuses.wipLimit,
     })
     .from(taskStatuses)
     .where(eq(taskStatuses.id, statusId))
@@ -202,6 +219,7 @@ export async function listTaskStatuses(
     sortOrder: number;
     isTerminal: boolean;
     isInitial: boolean;
+    wipLimit: number | null;
     taskCount: number;
   }>
 > {
@@ -217,6 +235,7 @@ export async function listTaskStatuses(
         sortOrder: taskStatuses.sortOrder,
         isTerminal: taskStatuses.isTerminal,
         isInitial: taskStatuses.isInitial,
+        wipLimit: taskStatuses.wipLimit,
       })
       .from(taskStatuses)
       .where(eq(taskStatuses.projectId, input.projectId))
@@ -240,7 +259,12 @@ export async function listTaskStatuses(
 export async function createTaskStatus(
   viewer: Viewer,
   input: CreateTaskStatusInput,
-): Promise<{ statusId: string; name: string; color: string }> {
+): Promise<{
+  statusId: string;
+  name: string;
+  color: string;
+  wipLimit: number | null;
+}> {
   await assertProjectCapability(viewer, input.projectId, "taxonomy.manage");
   const db = getDb();
   const id = crypto.randomUUID();
@@ -267,6 +291,7 @@ export async function createTaskStatus(
       isTerminal: input.isTerminal ?? false,
       // A new column is never the initial one unless it's the project's first.
       isInitial: existing.length === 0,
+      wipLimit: input.wipLimit ?? null,
       createdAt: now,
       updatedAt: now,
     });
@@ -277,7 +302,12 @@ export async function createTaskStatus(
     throw error;
   }
 
-  return { statusId: id, name: input.name, color };
+  return {
+    statusId: id,
+    name: input.name,
+    color,
+    wipLimit: input.wipLimit ?? null,
+  };
 }
 
 export async function updateTaskStatusDef(
@@ -290,6 +320,7 @@ export async function updateTaskStatusDef(
   color: string;
   isTerminal: boolean;
   isInitial: boolean;
+  wipLimit: number | null;
 }> {
   const status = await assertStatusManage(viewer, input.statusId);
   const db = getDb();
@@ -299,6 +330,8 @@ export async function updateTaskStatusDef(
   const color = input.color ? input.color : status.color;
   const isTerminal = input.isTerminal ?? status.isTerminal;
   const isInitial = input.isInitial ?? status.isInitial;
+  // Omitted keeps the current cap; null explicitly clears it.
+  const wipLimit = input.wipLimit === undefined ? status.wipLimit : input.wipLimit;
 
   // Invariant: a project must keep at least one terminal status (completion %,
   // overdue, and client updates all key off it).
@@ -320,7 +353,7 @@ export async function updateTaskStatusDef(
   try {
     await db
       .update(taskStatuses)
-      .set({ name, color, isTerminal, isInitial, updatedAt: now })
+      .set({ name, color, isTerminal, isInitial, wipLimit, updatedAt: now })
       .where(eq(taskStatuses.id, status.id));
   } catch (error) {
     if (isUniqueNameError(error)) {
@@ -367,6 +400,7 @@ export async function updateTaskStatusDef(
     color,
     isTerminal,
     isInitial,
+    wipLimit,
   };
 }
 

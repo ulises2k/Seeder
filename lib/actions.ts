@@ -1758,6 +1758,19 @@ export async function deleteTaskCategoryAction(formData: FormData) {
 const statusFormBool = (value: FormDataEntryValue | null) =>
   value === "true" || value === "on";
 
+// Blank input means "no cap" (unlimited), which is also how the form clears one.
+const statusFormWipLimit = (
+  value: FormDataEntryValue | null,
+): number | null => {
+  const raw = value == null ? "" : String(value).trim();
+  if (!raw) return null;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 999) {
+    throw new Error("WIP limit must be a whole number between 1 and 999.");
+  }
+  return parsed;
+};
+
 export async function createTaskStatusAction(formData: FormData) {
   const viewer = await requireViewer();
   const projectId = String(formData.get("projectId") ?? "");
@@ -1766,6 +1779,7 @@ export async function createTaskStatusAction(formData: FormData) {
     name: String(formData.get("name") ?? ""),
     color: formData.get("color") ? String(formData.get("color")) : undefined,
     isTerminal: statusFormBool(formData.get("isTerminal")),
+    wipLimit: statusFormWipLimit(formData.get("wipLimit")),
   });
 
   revalidateProjectViews(projectId, {
@@ -1790,6 +1804,7 @@ export async function updateTaskStatusDefAction(formData: FormData) {
     color: color != null ? String(color) : undefined,
     isTerminal: isTerminal != null ? statusFormBool(isTerminal) : undefined,
     isInitial: isInitial != null ? statusFormBool(isInitial) : undefined,
+    wipLimit: statusFormWipLimit(formData.get("wipLimit")),
   });
 
   revalidateProjectViews(projectId, {

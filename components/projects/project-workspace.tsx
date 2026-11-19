@@ -527,6 +527,7 @@ export function ProjectSettingsSurface({
             sortOrder: status.sortOrder,
             isTerminal: status.isTerminal,
             isInitial: status.isInitial,
+            wipLimit: status.wipLimit,
             taskCount: workspace.tasks.filter(
               (task) => task.statusId === status.id,
             ).length,

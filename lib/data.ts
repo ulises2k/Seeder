@@ -1019,6 +1019,7 @@ export async function getPublicProjectBoard(shareToken: string) {
           sortOrder: taskStatuses.sortOrder,
           isTerminal: taskStatuses.isTerminal,
           isInitial: taskStatuses.isInitial,
+          wipLimit: taskStatuses.wipLimit,
         })
         .from(taskStatuses)
         .where(eq(taskStatuses.projectId, project.id))
@@ -1371,6 +1372,7 @@ export async function getProjectWorkspace(
         sortOrder: taskStatuses.sortOrder,
         isTerminal: taskStatuses.isTerminal,
         isInitial: taskStatuses.isInitial,
+        wipLimit: taskStatuses.wipLimit,
       })
       .from(taskStatuses)
       .where(eq(taskStatuses.projectId, projectId))

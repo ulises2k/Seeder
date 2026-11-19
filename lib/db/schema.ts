@@ -659,6 +659,10 @@ export const taskStatuses = sqliteTable(
     isInitial: integer("is_initial", { mode: "boolean" })
       .notNull()
       .default(false),
+    // Optional work-in-progress cap for this column. null = unlimited. Not
+    // denormalized onto tasks: the board reads it from the status itself and
+    // enforces it on drag.
+    wipLimit: integer("wip_limit"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),

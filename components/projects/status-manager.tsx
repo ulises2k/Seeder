@@ -28,6 +28,8 @@ export type ManagedStatus = {
   sortOrder: number;
   isTerminal: boolean;
   isInitial: boolean;
+  // null = unlimited.
+  wipLimit: number | null;
   taskCount: number;
 };
 
@@ -132,6 +134,16 @@ export function StatusManager({
                 <span className="ui-badge">
                   {status.taskCount} task{status.taskCount === 1 ? "" : "s"}
                 </span>
+                {status.wipLimit != null ? (
+                  <span
+                    className={cn(
+                      "ui-badge",
+                      status.taskCount > status.wipLimit && "text-danger",
+                    )}
+                  >
+                    WIP {status.wipLimit}
+                  </span>
+                ) : null}
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -194,6 +206,7 @@ function StatusCreateForm({ projectId }: { projectId: string }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [isTerminal, setIsTerminal] = useState(false);
+  const [wipLimit, setWipLimit] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const addStatus = () => {
@@ -204,6 +217,7 @@ function StatusCreateForm({ projectId }: { projectId: string }) {
     formData.set("name", trimmed);
     formData.set("color", color);
     formData.set("isTerminal", isTerminal ? "true" : "false");
+    formData.set("wipLimit", wipLimit.trim());
     startTransition(async () => {
       try {
         await createTaskStatusAction(formData);
@@ -211,6 +225,7 @@ function StatusCreateForm({ projectId }: { projectId: string }) {
         setName("");
         setColor(DEFAULT_COLOR);
         setIsTerminal(false);
+        setWipLimit("");
       } catch (error) {
         toast(
           error instanceof Error ? error.message : "Could not add status",
@@ -239,6 +254,18 @@ function StatusCreateForm({ projectId }: { projectId: string }) {
             className="ui-input"
             maxLength={40}
             placeholder="e.g. In Review"
+          />
+        </label>
+        <label className="grid w-28 gap-1.5">
+          <span className="text-[12px] font-medium text-muted">WIP limit</span>
+          <input
+            type="number"
+            min={1}
+            max={999}
+            value={wipLimit}
+            onChange={(event) => setWipLimit(event.target.value)}
+            className="ui-input"
+            placeholder="Unlimited"
           />
         </label>
         <label className="flex items-center gap-2 pb-2 text-[12px] text-foreground">
@@ -282,6 +309,9 @@ function StatusEditForm({
   const [color, setColor] = useState(status.color);
   const [isTerminal, setIsTerminal] = useState(status.isTerminal);
   const [isInitial, setIsInitial] = useState(status.isInitial);
+  const [wipLimit, setWipLimit] = useState(
+    status.wipLimit == null ? "" : String(status.wipLimit),
+  );
   const [isPending, startTransition] = useTransition();
 
   const saveStatus = () => {
@@ -293,6 +323,7 @@ function StatusEditForm({
     formData.set("color", color);
     formData.set("isTerminal", isTerminal ? "true" : "false");
     formData.set("isInitial", isInitial ? "true" : "false");
+    formData.set("wipLimit", wipLimit.trim());
     startTransition(async () => {
       try {
         await updateTaskStatusDefAction(formData);
@@ -329,6 +360,18 @@ function StatusEditForm({
         <span className="text-[12px] font-medium text-foreground">Color</span>
         <SwatchPicker color={color} onChange={setColor} />
       </div>
+      <label className="grid w-32 gap-1.5">
+        <span className="text-[12px] font-medium text-foreground">WIP limit</span>
+        <input
+          type="number"
+          min={1}
+          max={999}
+          value={wipLimit}
+          onChange={(event) => setWipLimit(event.target.value)}
+          className="ui-input"
+          placeholder="Unlimited"
+        />
+      </label>
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2 text-[12px] text-foreground">
           <input
