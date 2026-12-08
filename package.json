@@ -97,6 +97,6 @@
     "tsx": "^4.22.4",
     "typescript": "^5",
     "vitest": "^4.1.8",
-    "wrangler": "^4.86.0"
+    "wrangler": "^4.172.0"
   }
 }
